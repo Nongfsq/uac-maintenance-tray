@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion tokens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#4CC2FF}a:hover{color:#99DDFF}
+button{font:inherit;cursor:pointer}
+.t{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+.t th,.t td{height:40px;padding:0 12px;text-align:left;vertical-align:middle;border-bottom:1px solid rgba(255,255,255,.08)}
+.t thead th{height:32px;font-size:12px;font-weight:600;color:rgba(255,255,255,.66)}
+.t td.n{font-variant-numeric:tabular-nums;text-align:right;width:64px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.ez{transition:transform 160ms cubic-bezier(.2,.8,.2,1),background-color 160ms cubic-bezier(.2,.8,.2,1),box-shadow 160ms cubic-bezier(.2,.8,.2,1),color 160ms cubic-bezier(.2,.8,.2,1)}
+.rise{animation:rise 120ms cubic-bezier(.2,.8,.2,1) both}
+.fade{animation:fade 140ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes trace{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
+.trace{stroke-dasharray:15 45;animation:trace 900ms linear infinite}
+.chip{all:unset;box-sizing:border-box;width:36px;height:24px;border-radius:6px;cursor:pointer;transition:box-shadow 110ms}
+.demo{border-radius:12px;background:rgba(255,255,255,.05);padding:16px;display:flex;align-items:center;gap:16px}
+.ib{all:unset;box-sizing:border-box;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.66)}
+.ib:hover{background:rgba(255,255,255,.09)}
+@media (prefers-reduced-motion: reduce){.ez,.chip{transition:none}.rise,.fade{animation:none}.trace{animation:none;stroke-dasharray:none}}
+</style>
+</helmet>
+<div style="width:1120px;height:760px;box-sizing:border-box;padding:48px;display:flex;gap:48px;background:#1c2128;color:rgba(255,255,255,.96);font-family:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei UI',system-ui,sans-serif">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px">
+<h1 style="margin:0;font-size:24px;line-height:32px;font-weight:600">Motion</h1>
+<svg width="160" height="48" viewBox="0 0 160 48" role="img" aria-label="cubic-bezier(.2, .8, .2, 1)"><path d="M4 44h152M4 4v40" stroke="rgba(255,255,255,.15)" fill="none"></path><path d="M4 44C34 12 34 4 156 4" stroke="#4CC2FF" stroke-width="2" fill="none" stroke-linecap="round"></path></svg>
+<div role="table" aria-label="Motion tokens" style="font-size:14px">
+<div role="row" style="display:grid;grid-template-columns:120px 64px 1fr;height:32px;align-items:center;font-size:12px;font-weight:600;color:rgba(255,255,255,.66);border-bottom:1px solid rgba(255,255,255,.08)"><span role="columnheader">Token</span><span role="columnheader" style="text-align:right">ms</span><span role="columnheader" style="padding-left:24px">Used by</span></div>
+<sc-for list="{{tokens}}" as="k" hint-placeholder-count="9">
+<div role="row" style="display:grid;grid-template-columns:120px 64px 1fr;height:40px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)"><span role="rowheader" style="font-weight:600">{{k.name}}</span><span role="cell" style="text-align:right;font-variant-numeric:tabular-nums">{{k.ms}}</span><span role="cell" style="padding-left:24px;color:rgba(255,255,255,.66)">{{k.use}}</span></div>
+</sc-for>
+</div>
+</div>
+<div style="width:360px;flex:none;display:flex;flex-direction:column;gap:16px;padding-top:48px">
+<div class="demo" style="justify-content:space-between;height:96px;box-sizing:border-box">
+<sc-if value="{{shown}}" hint-placeholder-val="{{ true }}"><div class="rise" style="width:200px;height:56px;border-radius:8px;background:rgba(32,32,32,.9);box-shadow:0 8px 24px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.08);display:flex;align-items:center;padding:0 16px;gap:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CC2FF" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path></svg><div style="height:8px;width:96px;border-radius:4px;background:rgba(255,255,255,.15)"></div></div></sc-if>
+<button class="ib" onClick="{{replay}}" aria-label="Replay open"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="M10.4 9.4v5.2l4-2.6Z"></path></svg></button>
+</div>
+<button class="ez" onClick="{{flip}}" aria-pressed="{{on}}" aria-label="Silent elevation" style="all:unset;box-sizing:border-box;position:relative;width:360px;height:64px;border-radius:16px;padding:4px;cursor:pointer;background:{{sw.track}};box-shadow:{{sw.ring}}">
+<div class="fade" style="position:absolute;top:0;bottom:0;left:{{sw.labelL}};right:{{sw.labelR}};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:{{sw.titleColor}}">{{sw.title}}</div>
+<div class="ez" style="width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{{sw.knob}};transform:{{sw.x}}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{sw.glyph}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{sw.mark}}"></path></svg></div>
+</button>
+<div class="demo">
+<sc-for list="{{chips}}" as="k" hint-placeholder-count="3"><button class="chip" onClick="{{k.pick}}" aria-label="{{k.name}}" style="background:{{k.bg}};box-shadow:{{k.ring}}"></button></sc-for>
+</div>
+<div class="demo">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}" stroke="rgba(255,255,255,.15)"></path><path class="trace" d="{{g.shield}}" stroke="#4CC2FF"></path></svg>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":760}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={shown:true,on:true,seg:0};}
+renderVals(){
+const s=this.state;
+const g={shield:'M4.5 5.6 10.4 3.3 12 4.8 13.6 3.3 19.5 5.6V11c0 4.6-3.1 8.3-7.5 10-4.4-1.7-7.5-5.4-7.5-10Z',bolt:'M13.2 7.8 10.2 12.4h3.6l-3 4.6',dot:'M12 11.4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z'};
+const sw=s.on?{track:'rgba(76,194,255,.16)',ring:'inset 0 0 0 1px #4CC2FF',knob:'#4CC2FF',glyph:'#06202E',mark:g.bolt,x:'translateX(288px)',title:'Silent',titleColor:'#4CC2FF',labelL:'4px',labelR:'64px'}
+:{track:'rgba(255,255,255,.08)',ring:'none',knob:'rgba(255,255,255,.17)',glyph:'rgba(255,255,255,.96)',mark:g.dot,x:'none',title:'Ask',titleColor:'rgba(255,255,255,.66)',labelL:'64px',labelR:'4px'};
+const bg=['linear-gradient(135deg,#f3f3f3 50%,#141414 50%)','#f3f3f3','#141414'],names=['System','Light','Dark'];
+return {g,sw,shown:s.shown,on:s.on,
+tokens:[{name:'open',ms:120,use:'Panel, setup'},{name:'close',ms:80,use:'Panel fade'},{name:'switch',ms:160,use:'Shield switch'},{name:'segment',ms:180,use:'Chips'},{name:'status',ms:140,use:'State word'},{name:'hover',ms:110,use:'Rows, bubbles'},{name:'height',ms:140,use:'Page change'},{name:'spin',ms:900,use:'Tracing shield'},{name:'reduced',ms:0,use:'Jump to target'}],
+chips:bg.map((b,i)=>({name:names[i],bg:b,ring:i===s.seg?'0 0 0 2px #1c2128,0 0 0 4px #4CC2FF':'inset 0 0 0 1px rgba(255,255,255,.46)',pick:()=>this.setState({seg:i})})),
+replay:()=>{this.setState({shown:false});setTimeout(()=>this.setState({shown:true}),180);},
+flip:()=>this.setState({on:!s.on})};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>States, light and dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#005FB8}a:hover{color:#003D78}
+</style>
+</helmet>
+<div style="width:1280px;height:640px;box-sizing:border-box;padding:48px;display:flex;flex-direction:column;gap:24px;background:#e9edf2;font-family:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei UI',system-ui,sans-serif;color:rgba(0,0,0,.9)">
+<h1 style="margin:0;font-size:24px;line-height:32px;font-weight:600">States</h1>
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+<div style="display:grid;grid-template-columns:repeat(4,280px);gap:16px">
+<sc-for list="{{th.cards}}" as="k" hint-placeholder-count="4">
+<div style="position:relative;border-radius:8px;padding:8px;background:{{th.tint}};box-shadow:0 8px 24px rgba(0,0,0,.14)">
+<div style="position:relative;box-sizing:border-box;height:64px;border-radius:16px;padding:4px;background:{{k.track}};box-shadow:{{k.trackRing}}">
+<div style="position:absolute;top:0;bottom:0;left:{{k.labelL}};right:{{k.labelR}};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:{{k.titleColor}}">{{k.title}}</div>
+<div style="width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{{k.knob}};box-shadow:{{k.knobRing}};transform:{{k.knobX}}">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{k.glyph}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{k.mark}}"></path></svg>
+</div>
+</div>
+<div style="position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:{{th.bar}};box-shadow:0 2px 8px rgba(0,0,0,.2)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="{{k.trayFill}}" stroke="{{k.trayStroke}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{k.title}}"><path d="{{g.shield}}"></path><path d="{{k.mark}}" stroke="{{k.trayInk}}" fill="none"></path></svg>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div style="width:208px;border-radius:8px;padding:4px;box-sizing:border-box;background:rgba(32,32,32,.94);color:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(0,0,0,.25)">
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="3">
+<div style="height:36px;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:6px;font-size:14px;background:{{m.bg}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{m.color}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{m.mark}}"></path></svg>
+<span style="flex:1">{{m.label}}</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4CC2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:{{m.check}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":640}}'>
+class Component extends DCLogic {
+renderVals(){
+const g={shield:'M4.5 5.6 10.4 3.3 12 4.8 13.6 3.3 19.5 5.6V11c0 4.6-3.1 8.3-7.5 10-4.4-1.7-7.5-5.4-7.5-10Z',
+bolt:'M13.2 7.8 10.2 12.4h3.6l-3 4.6',dot:'M12 11.4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z',bang:'M12 8.6v4.4M12 16.3v.01',slash:'M8.2 8.6l7.6 8',cross:'M9.9 10.3l4.2 4.2M14.1 10.3l-4.2 4.2'};
+const mk=(d)=>{
+const c=d?{t1:'rgba(255,255,255,.96)',t2:'rgba(255,255,255,.66)',t3:'rgba(255,255,255,.46)',tint:'rgba(32,32,32,.94)',bar:'#1c1c1c',well:'rgba(255,255,255,.08)',well2:'rgba(255,255,255,.15)',raise:'rgba(255,255,255,.17)',accent:'#4CC2FF',soft:'rgba(76,194,255,.16)',on:'#06202E',danger:'#FF99A4'}
+:{t1:'rgba(0,0,0,.9)',t2:'rgba(0,0,0,.64)',t3:'rgba(0,0,0,.42)',tint:'rgba(250,250,250,.96)',bar:'#f3f3f3',well:'rgba(0,0,0,.055)',well2:'rgba(0,0,0,.13)',raise:'#ffffff',accent:'#005FB8',soft:'rgba(0,95,184,.12)',on:'#ffffff',danger:'#C42B1C'};
+const left={knobX:'none',labelL:'64px',labelR:'4px'},right={knobX:'translateX(208px)',labelL:'4px',labelR:'64px'};
+return {tint:c.tint,bar:c.bar,cards:[
+{title:'Silent',mark:g.bolt,titleColor:c.accent,track:c.soft,trackRing:'inset 0 0 0 1px '+c.accent,knob:c.accent,knobRing:'none',glyph:c.on,trayFill:c.accent,trayStroke:c.accent,trayInk:c.on,...right},
+{title:'Ask',mark:g.dot,titleColor:c.t2,track:c.well,trackRing:'none',knob:c.raise,knobRing:'none',glyph:c.t1,trayFill:'none',trayStroke:c.t2,trayInk:c.t2,...left},
+{title:'Reverted',mark:g.bang,titleColor:c.danger,track:c.well,trackRing:'inset 0 0 0 1px '+c.danger,knob:c.raise,knobRing:'inset 0 0 0 2px '+c.danger,glyph:c.danger,trayFill:'none',trayStroke:c.danger,trayInk:c.danger,...left},
+{title:'UAC disabled',mark:g.slash,titleColor:c.t3,track:'repeating-linear-gradient(135deg,'+c.well+' 0 6px,transparent 6px 12px)',trackRing:'inset 0 0 0 1px '+c.well2,knob:c.well,knobRing:'none',glyph:c.t3,trayFill:'none',trayStroke:c.t3,trayInk:c.t3,...left}]};};
+return {g,themes:[mk(true),mk(false)],menu:[
+{label:'Open',mark:'',color:'#4CC2FF',bg:'rgba(255,255,255,.09)',check:'0'},
+{label:'Silent elevation',mark:g.bolt,color:'rgba(255,255,255,.82)',bg:'transparent',check:'1'},
+{label:'Quit',mark:g.cross,color:'rgba(255,255,255,.82)',bg:'transparent',check:'0'}]};
+}
+}
+</script>
+</body>
+</html>

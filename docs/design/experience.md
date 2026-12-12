@@ -1,7 +1,9 @@
 # Tray experience
 
-Design artifact (interactive mock-ups; the implemented set is the boards marked
-*shield controls*): <https://claude.ai/artifact/E7UTGSL5WScCuLKQGpsWLk>
+The canonical description of what the tray, its settings page, its menu and setup look
+like and how they move. The code (`src/ui.rs`, `src/glyph.rs`) implements this file; the
+[screenshots](screenshots/) are rendered from that code. The interactive mock-ups it came
+from are in [boards/](boards/) (see [design/README.md](README.md)).
 
 The visual language follows frun: DWM transient backdrop, rounded corners, system accent,
 the same theme tokens and easing. Text is the system font (Segoe UI Variable, else Segoe

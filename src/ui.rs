@@ -1,5 +1,5 @@
 //! What the panel, the menu and setup look like: the shield-controls design on the canvas
-//! (`docs/ux/tray-experience.md`). Every state is a control, not a sentence; what a control
+//! (`docs/design/experience.md`). Every state is a control, not a sentence; what a control
 //! means is in its bubble. All sizes are logical pixels.
 use crate::{
     anim::{self, Anims},

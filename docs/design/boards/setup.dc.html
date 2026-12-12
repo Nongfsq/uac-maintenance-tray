@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First-run setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#4CC2FF}a:hover{color:#99DDFF}
+button{font:inherit;cursor:pointer}
+.ez{transition:transform 160ms cubic-bezier(.2,.8,.2,1),background-color 160ms cubic-bezier(.2,.8,.2,1),box-shadow 160ms cubic-bezier(.2,.8,.2,1),color 160ms cubic-bezier(.2,.8,.2,1)}
+.fly{animation:rise 120ms cubic-bezier(.2,.8,.2,1) both}
+.pg{animation:pg 140ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pg{from{opacity:0}to{opacity:1}}
+@keyframes trace{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
+@keyframes draw{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}
+.trace{stroke-dasharray:15 45;animation:trace 900ms linear infinite}
+.draw{stroke-dasharray:14;animation:draw 160ms cubic-bezier(.2,.8,.2,1) 80ms both}
+.slide{transition:transform 220ms cubic-bezier(.2,.8,.2,1),background-color 160ms,box-shadow 160ms}
+.shake{animation:shake 320ms cubic-bezier(.36,.07,.19,.97) both}
+@keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.out{animation:out 160ms cubic-bezier(.4,0,1,1) both}
+@keyframes out{to{opacity:0;transform:translateY(4px)}}
+.rail:hover:not([disabled]) .slide{transform:translateX(4px)}
+.tile:focus-visible,.rail:focus-visible,.btn:focus-visible{outline:2px solid #4CC2FF;outline-offset:2px}
+.btn{all:unset;box-sizing:border-box;height:36px;padding:0 16px;border-radius:8px;display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.tipw{position:relative}
+.tip{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);opacity:0;pointer-events:none;white-space:nowrap;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:400;line-height:16px;background:#2b2b2b;color:rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:opacity 110ms,transform 110ms cubic-bezier(.2,.8,.2,1);z-index:5}
+.tipw:hover>.tip,.tipw:focus-visible>.tip{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){.ez,.tip,.slide{transition:none}.fly,.pg,.draw,.shake,.out{animation:none}.trace{animation:none;stroke-dasharray:none}}
+</style>
+</helmet>
+<div style="width:960px;height:640px;position:relative;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei UI',system-ui,sans-serif;background:#1c2128;color:rgba(255,255,255,.96)">
+<div class="{{win}}" key="{{winKey}}" style="position:absolute;left:260px;top:120px;width:440px;border-radius:8px;background:rgba(32,32,32,.9);backdrop-filter:blur(30px);box-shadow:0 16px 48px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.08)">
+<div style="height:64px;display:flex;align-items:center;padding:0 24px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4CC2FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path></svg>
+<div style="margin-left:12px;font-size:16px;font-weight:600">{{title}}</div>
+</div>
+
+<div style="display:flex;gap:16px;padding:0 24px">
+<sc-for list="{{steps}}" as="k" hint-placeholder-count="2">
+<div class="tipw" tabindex="0" aria-label="{{k.name}}" style="outline:none;width:120px;height:104px;box-sizing:border-box;border-radius:12px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.82)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{k.a}}"></path><path d="{{k.b}}"></path></svg>
+<div style="font-size:14px;color:rgba(255,255,255,.82)">{{k.word}}</div>
+<span class="tip">{{k.name}}</span>
+</div>
+</sc-for>
+<button class="tile ez" onClick="{{toggle}}" disabled="{{busy}}" aria-pressed="{{silent}}" aria-label="{{silentName}}" style="all:unset;position:relative;box-sizing:border-box;width:120px;height:104px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;background:{{tile.bg}};box-shadow:{{tile.ring}}">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="{{tile.fill}}" stroke="{{tile.stroke}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{tile.mark}}" stroke="{{tile.ink}}" fill="none"></path></svg>
+<div style="font-size:14px;color:{{tile.text}}">{{tile.word}}</div>
+<div class="ez" style="position:absolute;top:10px;right:10px;width:20px;height:12px;border-radius:6px;background:{{tile.pill}}"><div class="ez" style="position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:4px;background:{{tile.knob}};transform:{{tile.knobX}}"></div></div>
+<sc-if value="{{silent}}" hint-placeholder-val="{{ true }}">
+<span class="tipw" tabindex="0" aria-label="{{risk}}" style="position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(255,153,164,.18);outline:none">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FF99A4" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 6v7M12 18v.01"></path></svg>
+<span class="tip">{{risk}}</span>
+</span>
+</sc-if>
+</button>
+</div>
+<div style="padding:16px 24px 24px">
+<button class="rail ez tipw {{r.shake}}" key="{{r.key}}" onClick="{{install}}" disabled="{{r.inert}}" aria-busy="{{waiting}}" aria-label="{{r.name}}" style="all:unset;box-sizing:border-box;position:relative;display:block;width:392px;height:56px;border-radius:16px;padding:4px;cursor:{{r.cursor}};background:{{r.track}};box-shadow:{{r.ring}}">
+<div class="pg" key="{{r.word}}" style="position:absolute;top:0;bottom:0;left:{{r.labelL}};right:{{r.labelR}};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:{{r.text}}">{{r.word}}</div>
+<div class="slide" style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{{r.knob}};box-shadow:{{r.knobRing}};transform:{{r.x}}">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="{{g.shield}}" stroke="{{r.base}}" fill="{{r.fill}}"></path>
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}"><path class="trace" d="{{g.shield}}" stroke="#06202E"></path></sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><path class="draw" d="{{g.check}}" stroke="#4CC2FF" stroke-width="2"></path></sc-if>
+<sc-if value="{{r.showMark}}" hint-placeholder-val="{{ true }}"><path d="{{r.mark}}" stroke="{{r.ink}}"></path></sc-if>
+</svg>
+</div>
+<sc-if value="{{r.bubble}}" hint-placeholder-val="{{ false }}"><span class="tip">{{r.bubble}}</span></sc-if>
+</button>
+</div></div>
+
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
+<div class="fly" style="position:absolute;left:290px;top:420px;width:380px;border-radius:8px;background:#2b2b2b;box-shadow:0 16px 48px rgba(0,0,0,.5);overflow:hidden">
+<div style="height:32px;display:flex;align-items:center;padding:0 16px;font-size:12px;color:rgba(255,255,255,.66);background:#1f3a5f">User Account Control</div>
+<div style="padding:16px;font-size:14px">Allow UAC Maintenance Tray to make changes to your device?</div>
+<div style="display:flex;gap:8px;padding:0 16px 16px">
+<button class="btn" onClick="{{approve}}" style="flex:1;justify-content:center;background:#4CC2FF;color:#06202E">Yes</button>
+<button class="btn" onClick="{{decline}}" style="flex:1;justify-content:center;background:rgba(255,255,255,.15)">No</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"notAdmin":{"editor":"boolean","default":false},"$preview":{"width":960,"height":640}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={phase:'form',silent:true,tries:0};}
+renderVals(){
+const st=this.state;const notAdmin=this.props.notAdmin??false;const on=st.silent;
+const g={shield:'M4.5 5.6 10.4 3.3 12 4.8 13.6 3.3 19.5 5.6V11c0 4.6-3.1 8.3-7.5 10-4.4-1.7-7.5-5.4-7.5-10Z',
+small:'M8 4.6 11.3 3.3 12 4 12.7 3.3 16 4.6V8c0 2.7-1.7 4.9-4 5.8-2.3-.9-4-3.1-4-5.8Z',
+plinth:'M5 17.5h14M7.5 20.5h9',sunrise:'M8.6 15.4a3.4 3.4 0 0 1 6.8 0M7.6 15.4h8.8M12 9v1.6',bolt:'M13.2 7.8 10.2 12.4h3.6l-3 4.6',dot:'M12 11.4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z',bang:'M12 8.6v4.4M12 16.3v.01',check:'M8.7 12.6l2.3 2.3 4.4-4.8'};
+const busy=st.phase!=='form';
+const base={track:'rgba(255,255,255,.06)',ring:'none',knob:'#4CC2FF',knobRing:'none',x:'none',base:'#06202E',fill:'none',mark:'',ink:'#06202E',showMark:false,word:'Install',text:'rgba(255,255,255,.96)',labelL:'56px',labelR:'4px',inert:false,cursor:'pointer',bubble:'',shake:'',key:'k'+st.tries,name:'Install'};
+const r=notAdmin?{...base,track:'repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 6px,transparent 6px 12px)',ring:'inset 0 0 0 1px rgba(255,255,255,.15)',knob:'rgba(255,255,255,.08)',base:'rgba(255,255,255,.46)',mark:g.bang,ink:'rgba(255,255,255,.46)',showMark:true,word:'',inert:true,cursor:'default',bubble:'Needs an administrator account',name:'Needs an administrator account'}
+:st.phase==='wait'?{...base,track:'rgba(76,194,255,.16)',ring:'inset 0 0 0 1px #4CC2FF',x:'translateX(336px)',base:'rgba(6,32,46,.3)',word:'',labelL:'4px',labelR:'56px',inert:true,cursor:'default',name:'Waiting for Windows'}
+:st.phase==='done'?{...base,track:'rgba(76,194,255,.16)',ring:'inset 0 0 0 1px #4CC2FF',x:'translateX(336px)',knob:'#4CC2FF',base:'#06202E',fill:'#06202E',word:'Installed',text:'#4CC2FF',labelL:'4px',labelR:'56px',inert:true,cursor:'default',name:'Installed'}
+:st.tries>0?{...base,ring:'inset 0 0 0 1px #FF99A4',knob:'transparent',knobRing:'inset 0 0 0 2px #FF99A4',base:'#FF99A4',mark:g.bang,ink:'#FF99A4',showMark:true,shake:'shake',bubble:'Not approved. Nothing changed',name:'Install again'}
+:base;
+return {g,title:'Set up UAC Maintenance Tray',waiting:st.phase==='wait',done:st.phase==='done',busy,silent:on,r,
+win:st.phase==='gone'?'out':'fly',winKey:st.phase==='gone'?'gone':'w',
+steps:[{a:g.small,b:g.plinth,word:'Program Files',name:'Install to Program Files'},{a:g.shield,b:g.sunrise,word:'Logon',name:'Start with Windows as administrator'}],
+silentName:'Turn UAC prompts off',risk:'Any program can then get administrator rights silently',
+tile:on?{bg:'rgba(76,194,255,.16)',ring:'inset 0 0 0 1px #4CC2FF',fill:'#4CC2FF',stroke:'#4CC2FF',ink:'#06202E',mark:g.bolt,text:'#4CC2FF',word:'Silent',pill:'#4CC2FF',knob:'#06202E',knobX:'translateX(8px)'}
+:{bg:'rgba(255,255,255,.06)',ring:'none',fill:'none',stroke:'rgba(255,255,255,.82)',ink:'rgba(255,255,255,.82)',mark:g.dot,text:'rgba(255,255,255,.82)',word:'Ask',pill:'rgba(255,255,255,.15)',knob:'rgba(255,255,255,.66)',knobX:'none'},
+toggle:()=>{if(!busy)this.setState({silent:!on});},
+install:()=>{if(!notAdmin&&!busy)this.setState({phase:'wait'});},
+approve:()=>{this.setState({phase:'done'});setTimeout(()=>this.setState({phase:'gone'}),900);setTimeout(()=>this.setState({phase:'form',tries:0}),1800);},
+decline:()=>this.setState({phase:'form',tries:st.tries+1})};}
+}
+</script>
+</body>
+</html>

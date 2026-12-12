@@ -50,7 +50,7 @@ PowerShell, and there are no tests. The owner wants:
 - With silent elevation on, any program running under this administrator account can gain
   administrator rights without a prompt, malware included. `EnableLUA` stays on, so
   programs still start unelevated and standard accounts are unaffected. README and
-  `docs/SECURITY-MODEL.md` state this plainly.
+  `docs/security-model.md` state this plainly.
 - The exe that the elevated task runs must live where only administrators can write;
   the install never points the task at the downloaded copy.
 - Domain Group Policy can override the value; the tray reports what Windows actually has.

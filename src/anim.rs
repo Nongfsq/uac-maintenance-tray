@@ -1,6 +1,6 @@
 //! Animated values, the same model as frun: each value has an id and eases toward its
 //! target; a new target mid-flight continues from where the value is.
-//! Timings are the motion tokens in `docs/ux/tray-experience.md`.
+//! Timings are the motion tokens in `docs/design/experience.md`.
 use std::{collections::HashMap, time::Instant};
 
 pub const OPEN: f32 = 120.0;

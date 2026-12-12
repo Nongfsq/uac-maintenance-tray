@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tray panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#4CC2FF}a:hover{color:#99DDFF}
+button{font:inherit;cursor:pointer}
+.ez{transition:transform 160ms cubic-bezier(.2,.8,.2,1),background-color 160ms cubic-bezier(.2,.8,.2,1),box-shadow 160ms cubic-bezier(.2,.8,.2,1),color 160ms cubic-bezier(.2,.8,.2,1)}
+.fly{animation:rise 120ms cubic-bezier(.2,.8,.2,1) both}
+.pg{animation:pg 160ms cubic-bezier(.2,.8,.2,1) both}
+.st{animation:st 140ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pg{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes st{from{opacity:0}to{opacity:1}}
+.ib{all:unset;box-sizing:border-box;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.set:hover{background:var(--hov)!important}.ib:hover{background:var(--hov)}
+.ib:focus-visible,.chip:focus-visible,.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chip{all:unset;box-sizing:border-box;width:36px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:600;transition:box-shadow 110ms}
+.tipw{position:relative}
+.tip{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);opacity:0;pointer-events:none;white-space:nowrap;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:400;line-height:16px;transition:opacity 110ms,transform 110ms cubic-bezier(.2,.8,.2,1);z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.28);background:var(--bub);color:var(--bubt)}
+.tipw:hover>.tip,.tipw:focus-visible>.tip{opacity:1;transform:translate(-50%,0)}
+.tip.l{left:0;transform:translate(0,4px)}.tipw:hover>.tip.l,.tipw:focus-visible>.tip.l{transform:none}
+.tip.r{left:auto;right:0;transform:translate(0,4px)}.tipw:hover>.tip.r,.tipw:focus-visible>.tip.r{transform:none}
+@media (prefers-reduced-motion: reduce){.ez,.chip,.tip{transition:none}.fly,.pg,.st{animation:none}}
+</style>
+</helmet>
+<div style="width:960px;height:640px;position:relative;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei UI',system-ui,sans-serif;background:{{c.desk}};--acc:{{c.accent}};--hov:{{c.sel}};--bub:{{c.bubble}};--bubt:{{c.bubbleText}}">
+<div class="fly" style="position:absolute;right:12px;bottom:60px;width:360px;border-radius:8px;background:{{c.tint}};backdrop-filter:blur(30px);box-shadow:0 16px 48px rgba(0,0,0,.35),0 0 0 1px {{c.edge}};color:{{c.t1}}">
+
+<sc-if value="{{onMain}}" hint-placeholder-val="{{ true }}">
+<div class="pg">
+<div style="padding:16px;display:flex;gap:8px">
+<button class="sw ez" onClick="{{toggleSilent}}" aria-pressed="{{silent}}" aria-label="{{st.title}}" disabled="{{st.inert}}" style="all:unset;box-sizing:border-box;position:relative;display:block;width:280px;height:64px;border-radius:16px;padding:4px;cursor:pointer;background:{{st.track}};box-shadow:{{st.trackRing}}">
+<div class="st" key="{{statusKey}}" style="position:absolute;top:0;bottom:0;left:{{st.labelL}};right:{{st.labelR}};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:{{st.titleColor}}">{{st.title}}</div>
+<div class="ez tipw" style="width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{{st.knob}};box-shadow:{{st.knobRing}};transform:{{st.knobX}}">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{st.glyph}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{st.mark}}"></path></svg>
+<span class="tip">{{st.bubble}}</span>
+</div>
+</button>
+<button class="ez tipw set" onClick="{{openSettings}}" aria-label="{{s.settings}}" style="all:unset;box-sizing:border-box;width:40px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:{{c.t2}};background:{{c.well}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.dial}}"></path></svg>
+<span class="tip r">{{s.settings}}</span>
+</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{onSettings}}" hint-placeholder-val="{{ false }}">
+<div class="pg">
+<div style="height:56px;display:flex;align-items:center;padding:0 16px 0 10px">
+<button class="ib tipw" onClick="{{back}}" aria-label="{{s.back}}" style="color:{{c.t1}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.back}}"></path></svg>
+<span class="tip l">{{s.back}}</span>
+</button>
+<div style="flex:1;margin-left:10px;font-size:14px;font-weight:600">{{s.settings}}</div>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="height:48px;display:flex;align-items:center;padding:0 16px">
+<div style="width:24px;display:flex;justify-content:center;color:{{c.t2}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{r.mark}}"></path><path d="{{r.fill}}" fill="currentColor" stroke="none"></path></svg></div>
+<div style="flex:1;margin-left:12px;font-size:14px">{{r.label}}</div>
+<sc-if value="{{r.isSwitch}}" hint-placeholder-val="{{ false }}">
+<button class="sw" onClick="{{toggleAuto}}" aria-pressed="{{auto}}" aria-label="{{r.label}}" style="all:unset;cursor:pointer;border-radius:12px">
+<div class="ez" style="width:40px;height:24px;border-radius:12px;position:relative;background:{{sw2.track}}"><div class="ez" style="position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:8px;background:{{sw2.knob}};transform:{{sw2.x}}"></div></div>
+</button>
+</sc-if>
+<div style="display:flex;gap:8px">
+<sc-for list="{{r.chips}}" as="k" hint-placeholder-count="0">
+<button class="chip tipw" onClick="{{k.pick}}" aria-pressed="{{k.on}}" aria-label="{{k.name}}" style="background:{{k.bg}};color:{{k.fg}};box-shadow:{{k.ring}}">{{k.text}}<span class="tip">{{k.name}}</span></button>
+</sc-for>
+<sc-for list="{{r.badges}}" as="k" hint-placeholder-count="0">
+<div class="tipw" tabindex="0" aria-label="{{k.label}}" style="outline:none;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{{k.bg}};box-shadow:{{k.ring}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{k.glyph}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{k.mark}}"></path></svg>
+<span class="tip r" style="text-align:left"><b style="font-weight:600">{{k.label}}</b><br>{{k.bubble}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="height:1px;background:{{c.well2}};margin:8px 16px 0"></div>
+<sc-if value="{{confirm}}" hint-placeholder-val="{{ false }}">
+<div class="st" style="height:56px;display:flex;align-items:center;gap:8px;padding:0 16px">
+<div style="flex:1;font-size:14px;color:{{c.danger}}">{{s.confirm}}</div>
+<button onClick="{{cancel}}" style="all:unset;height:32px;padding:0 12px;border-radius:8px;font-size:14px;background:{{c.well2}};cursor:pointer">{{s.cancel}}</button>
+<button onClick="{{cancel}}" style="all:unset;height:32px;padding:0 12px;border-radius:8px;font-size:14px;background:{{c.danger}};color:{{c.onDanger}};cursor:pointer">{{s.uninstall}}</button>
+</div>
+</sc-if>
+<sc-if value="{{notConfirm}}" hint-placeholder-val="{{ true }}">
+<div style="height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 10px">
+<button class="ib tipw" onClick="{{askUninstall}}" aria-label="{{s.uninstall}}" style="color:{{c.danger}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}" stroke-dasharray="2.6 2.4"></path><path d="{{g.minus}}"></path></svg>
+<span class="tip l">{{s.uninstall}}</span>
+</button>
+<button class="ib tipw" aria-label="{{s.quit}}" style="color:{{c.t2}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}"></path><path d="{{g.cross}}"></path></svg>
+<span class="tip r">{{s.quit}}</span>
+</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;height:48px;background:{{c.bar}};display:flex;align-items:center;gap:12px;padding:0 16px;color:{{c.t2}};font-size:12px">
+<button class="ib tipw" onClick="{{external}}" aria-label="{{s.simulate}}" style="color:{{c.t3}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.shield}}" stroke-dasharray="2.6 2.4"></path><path d="{{g.bang}}"></path></svg>
+<span class="tip l">{{s.simulate}}</span>
+</button>
+<div style="flex:1"></div>
+<div class="tipw" tabindex="0" style="width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;background:{{c.sel}};outline:none">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="{{st.trayFill}}" stroke="{{st.trayStroke}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{st.title}}"><path d="{{g.shield}}"></path><path d="{{st.mark}}" stroke="{{st.trayInk}}" fill="none"></path></svg>
+<span class="tip">{{st.title}}</span>
+</div>
+<div style="text-align:right;line-height:16px;font-variant-numeric:tabular-nums">10:24<br>2026/12/12</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":960,"height":640}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={page:'main',silent:true,auto:true,theme:0,lang:0,confirm:false,notice:false};}
+renderVals(){
+const st0=this.state;const dark=st0.theme===2||(st0.theme===0&&(this.props.dark??true));
+const zh=st0.lang===2;
+const c=dark?{desk:'#1c2128',bar:'rgba(28,28,28,.92)',tint:'rgba(32,32,32,.86)',edge:'rgba(255,255,255,.08)',t1:'rgba(255,255,255,.96)',t2:'rgba(255,255,255,.66)',t3:'rgba(255,255,255,.46)',sel:'rgba(255,255,255,.09)',well:'rgba(255,255,255,.08)',well2:'rgba(255,255,255,.15)',raise:'rgba(255,255,255,.17)',accent:'#4CC2FF',accentSoft:'rgba(76,194,255,.16)',onAccent:'#06202E',danger:'#FF99A4',onDanger:'#3A0A10',bubble:'#2b2b2b',bubbleText:'rgba(255,255,255,.92)'}
+:{desk:'#d9e1ea',bar:'rgba(243,243,243,.94)',tint:'rgba(246,246,246,.9)',edge:'rgba(0,0,0,.08)',t1:'rgba(0,0,0,.9)',t2:'rgba(0,0,0,.64)',t3:'rgba(0,0,0,.42)',sel:'rgba(0,0,0,.06)',well:'rgba(0,0,0,.055)',well2:'rgba(0,0,0,.13)',raise:'#ffffff',accent:'#005FB8',accentSoft:'rgba(0,95,184,.12)',onAccent:'#ffffff',danger:'#C42B1C',onDanger:'#ffffff',bubble:'#ffffff',bubbleText:'rgba(0,0,0,.86)'};
+const s=zh?{title:'UAC 维护托盘',settings:'设置',back:'返回',auto:'开机启动',theme:'主题',lang:'语言',states:'状态',onT:'静默',offT:'询问',exT:'被改回',uacT:'UAC 已禁用',onB:'任何程序都能静默获得管理员权限',offB:'提权前 Windows 会询问',exB:'组策略或其他工具改回了提示',uacB:'EnableLUA 为 0，本程序不做更改',onL:'UAC 提示已关闭',offL:'UAC 提示已开启',exL:'已被外部更改',uninstall:'卸载',quit:'退出',cancel:'取消',confirm:'恢复 UAC 并移除？',simulate:'模拟外部更改',th:['跟随系统','浅色','深色'],lg:['自动','English','中文']}
+:{title:'UAC Maintenance Tray',settings:'Settings',back:'Back',auto:'Start with Windows',theme:'Theme',lang:'Language',states:'States',onT:'Silent',offT:'Ask',exT:'Reverted',uacT:'UAC disabled',onB:'Any program can get admin rights silently',offB:'Windows asks before elevating',exB:'Group Policy or another tool turned prompts back on',uacB:'EnableLUA is 0; the app changes nothing',onL:'UAC prompts off',offL:'UAC prompts on',exL:'Changed elsewhere',uninstall:'Uninstall',quit:'Quit',cancel:'Cancel',confirm:'Restore UAC and remove?',simulate:'Simulate a change made elsewhere',th:['System','Light','Dark'],lg:['Auto','English','中文']};
+const g={shield:'M4.5 5.6 10.4 3.3 12 4.8 13.6 3.3 19.5 5.6V11c0 4.6-3.1 8.3-7.5 10-4.4-1.7-7.5-5.4-7.5-10Z',
+bolt:'M13.2 7.8 10.2 12.4h3.6l-3 4.6',dot:'M12 11.4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z',bang:'M12 8.6v4.4M12 16.3v.01',slash:'M8.2 8.6l7.6 8',
+dial:'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16ZM12 12l3.6-3.6M12 4.8v.01M19.2 12v.01M12 19.2v.01M4.8 12v.01',back:'M14.5 6c-2.9 1.6-5 3.6-6.2 6 1.2 2.4 3.3 4.4 6.2 6',
+minus:'M9.2 12.4h5.6',cross:'M9.9 10.3l4.2 4.2M14.1 10.3l-4.2 4.2',
+sunrise:'M8.6 15.4a3.4 3.4 0 0 1 6.8 0M7.6 15.4h8.8M12 9v1.6',half:'M12 4.8 10.4 3.3 4.5 5.6V11c0 4.6 3.1 8.3 7.5 10Z',wen:'M9 9.6h6M12 8v1.6M10 9.6c.7 2.6 2.1 4.3 4.2 5.4M14 9.6c-.7 2.6-2.1 4.3-4.2 5.4',
+grid:'M9.8 10.4v.01M14.2 10.4v.01M9.8 14.4v.01M14.2 14.4v.01'};
+const kinds={
+on:{title:s.onT,label:s.onL,bubble:s.onB,mark:g.bolt,titleColor:c.accent,track:c.accentSoft,trackRing:'inset 0 0 0 1px '+c.accent,knob:c.accent,knobRing:'none',glyph:c.onAccent,knobX:'translateX(216px)',labelL:'4px',labelR:'64px',trayFill:c.accent,trayStroke:c.accent,trayInk:c.onAccent,inert:false},
+off:{title:s.offT,label:s.offL,bubble:s.offB,mark:g.dot,titleColor:c.t2,track:c.well,trackRing:'none',knob:c.raise,knobRing:'none',glyph:c.t1,knobX:'none',labelL:'64px',labelR:'4px',trayFill:'none',trayStroke:c.t2,trayInk:c.t2,inert:false},
+ex:{title:s.exT,label:s.exL,bubble:s.exB,mark:g.bang,titleColor:c.danger,track:c.well,trackRing:'inset 0 0 0 1px '+c.danger,knob:c.raise,knobRing:'inset 0 0 0 2px '+c.danger,glyph:c.danger,knobX:'none',labelL:'64px',labelR:'4px',trayFill:'none',trayStroke:c.danger,trayInk:c.danger,inert:false},
+uac:{title:s.uacT,label:s.uacT,bubble:s.uacB,mark:g.slash,titleColor:c.t3,track:'repeating-linear-gradient(135deg,'+c.well+' 0 6px,transparent 6px 12px)',trackRing:'inset 0 0 0 1px '+c.well2,knob:c.well,knobRing:'none',glyph:c.t3,knobX:'none',labelL:'64px',labelR:'4px',trayFill:'none',trayStroke:c.t3,trayInk:c.t3,inert:true}};
+const st=st0.notice?kinds.ex:st0.silent?kinds.on:kinds.off;
+const ring=(on)=>on?'0 0 0 2px '+c.tint.replace(/[\d.]+\)$/,'1)')+',0 0 0 4px '+c.accent:'inset 0 0 0 1px '+c.t3;
+const swatch=['linear-gradient(135deg,#f3f3f3 50%,#141414 50%)','#f3f3f3','#141414'];
+const themeChips=s.th.map((n,i)=>({name:n,text:'',on:i===st0.theme,bg:swatch[i],fg:'transparent',ring:ring(i===st0.theme),pick:()=>this.setState({theme:i})}));
+const langChips=['A文','A','文'].map((t,i)=>({name:s.lg[i],text:t,on:i===st0.lang,bg:c.well,fg:i===st0.lang?c.t1:c.t2,ring:ring(i===st0.lang),pick:()=>this.setState({lang:i})}));
+const badges=['on','off','ex','uac'].map(k=>({label:kinds[k].label,bubble:kinds[k].bubble,mark:kinds[k].mark,bg:k==='on'?c.accent:c.well,glyph:k==='on'?c.onAccent:k==='ex'?c.danger:k==='uac'?c.t3:c.t1,ring:k==='ex'?'inset 0 0 0 1.5px '+c.danger:'none'}));
+const rows=[
+{label:s.auto,mark:g.sunrise,fill:'',isSwitch:true,chips:[],badges:[]},
+{label:s.theme,mark:'',fill:g.half,isSwitch:false,chips:themeChips,badges:[]},
+{label:s.lang,mark:g.wen,fill:'',isSwitch:false,chips:langChips,badges:[]},
+{label:s.states,mark:g.grid,fill:'',isSwitch:false,chips:[],badges}];
+const sw=(on)=>({track:on?c.accent:c.well2,knob:on?c.onAccent:c.t2,x:on?'translateX(16px)':'none'});
+return {c,s,g,st,rows,statusKey:st0.notice?'n':st0.silent?'on':'off',silent:st0.silent,auto:st0.auto,sw2:sw(st0.auto),
+onMain:st0.page==='main',onSettings:st0.page==='settings',confirm:st0.confirm,notConfirm:!st0.confirm,
+openSettings:()=>this.setState({page:'settings'}),back:()=>this.setState({page:'main',confirm:false}),
+toggleSilent:()=>this.setState({silent:!st0.silent,notice:false}),toggleAuto:()=>this.setState({auto:!st0.auto}),
+askUninstall:()=>this.setState({confirm:true}),cancel:()=>this.setState({confirm:false}),
+external:()=>this.setState({silent:false,notice:true})};
+}
+}
+</script>
+</body>
+</html>

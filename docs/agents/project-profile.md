@@ -16,7 +16,8 @@ Project data for agent Skills. `AGENTS.md` rules outrank it.
 ## Locations
 
 - Decisions: `docs/decisions/NNNN-<slug>.md`
-- Experience spec and motion tokens: `docs/ux/`
+- Experience spec and motion tokens: `docs/design/experience.md`; design-canvas sources in
+  `docs/design/boards/`; screenshots rendered by the UI test in `docs/design/screenshots/`
 - Renovation dossiers: `docs/renovation/`
 - Runtime performance records: `docs/performance/`
 - Release notes: `docs/releases/`

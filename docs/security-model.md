@@ -9,8 +9,8 @@ With *Silent elevation* on, the app sets
 to `0`: an administrator's elevation requests succeed without a consent prompt. `EnableLUA`
 stays on, so programs still start unelevated and must ask; they just are not asked back.
 Any program the user runs, including malware, can then obtain administrator rights
-silently. That is the intended effect, and the setup window says so in one line beside the
-switch.
+silently. That is the intended effect. Setup marks the *Silent* choice with a risk chip whose
+bubble says so, and the README opens with the warning.
 
 The app writes no other policy value. It never touches `EnableLUA`, Defender, the
 firewall, SmartScreen, or execution policy.
@@ -62,7 +62,7 @@ These rules are a pure function covered by unit tests against an in-memory store
 
 ## Uninstall
 
-Uninstall, from the tray panel, runs in the elevated tray:
+Uninstall, from the tray's settings page, runs in the elevated tray:
 
 1. if the app still owns the value, writes the saved value back;
 2. deletes the logon task;
