@@ -1,38 +1,88 @@
 # Security model
 
-## Protected boundary
+Decision record: [0001 Rust rewrite with elevated autostart and silent elevation](decisions/0001-rust-rewrite-silent-elevation.md).
 
-The tray process runs without elevation. A requested change launches the same executable with the standard `runas` verb. The elevated process accepts only the built-in `--enable` and `--restore` operations and then exits.
+## What the product does to Windows
 
-## State ownership
+With *Silent elevation* on, the app sets
+`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\ConsentPromptBehaviorAdmin`
+to `0`: an administrator's elevation requests succeed without a consent prompt. `EnableLUA`
+stays on, so programs still start unelevated and must ask; they just are not asked back.
+Any program the user runs, including malware, can then obtain administrator rights
+silently. That is the intended effect, and the setup window says so in one line beside the
+switch.
 
-Owned state lives under `HKLM\SOFTWARE\UacMaintenanceTray` and includes the original consent value, timestamps, and a random generation ID. The automatic restore task embeds that ID. It writes the original policy only when:
+The app writes no other policy value. It never touches `EnableLUA`, Defender, the
+firewall, SmartScreen, or execution policy.
 
-1. the owned state still exists;
-2. its generation ID matches the task;
-3. `ConsentPromptBehaviorAdmin` is still `0`, the value set by this application.
+## Elevation paths
 
-If any condition fails, the task does not overwrite the policy. A matching task may remove its own stale state and unregister itself.
+There are exactly two:
 
-## Failure behavior
+1. **Install.** Setup runs unelevated. Install starts the same exe with the `runas` verb
+   and `--install --silent on|off`: one standard UAC prompt the user approves or declines.
+2. **The logon task** `UAC Maintenance Tray`, registered by that install:
+   - logon trigger for the installing user only, 2 s delay;
+   - `RunLevel HighestAvailable`, interactive token, no time limit;
+   - runs `%ProgramFiles%\UAC Maintenance Tray\uac-maintenance-tray.exe --tray`;
+   - security descriptor `D:P(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;<user SID>)`: the user may
+     read and run the task, only administrators and SYSTEM may change it.
 
-- Enabling stops if `EnableLUA` is not `1`, the consent value is already `0`, or owned state already exists.
-- Manual restoration writes the saved value first. Owned state is removed only after scheduled-task deletion is confirmed.
-- Process invocations have finite timeouts, and output streams are drained concurrently to avoid deadlock.
-- Logging failures never block restoration.
+Launching the installed exe by hand runs that task (no prompt) or brings up the running
+tray. There is no service, driver, Run-key entry, self-update, remote download, or
+telemetry.
 
-## Trust and distribution
+## What the elevated process trusts
 
-The release is unsigned. The SHA-256 sidecar detects accidental or malicious archive replacement only when users obtain the checksum from a trusted release page. Source review and reproducible local builds remain the strongest available verification until code signing is introduced.
+The elevated tray reads code and settings only from places a standard user cannot write:
 
-The self-contained single-file executable includes Microsoft .NET runtime components. Runtime licenses and third-party notices are copied from the exact restored runtime packs. Bundled runtimes must be rebuilt when relevant security updates are released. Native runtime files can be extracted by the .NET bundle host under `%TEMP%\.net`; users can relocate this cache with `DOTNET_BUNDLE_EXTRACT_BASE_DIR` before starting the process.
+- its exe, under `%ProgramFiles%`;
+- its state, under `HKLM\SOFTWARE\UacMaintenanceTray` (`WantSilent`, `Owned`, `Original`,
+  `Theme`, `Language`);
+- strings compiled into the exe (no language packs on disk).
 
-The framework-dependent single-file executable does not contain the .NET runtime. It requires the latest compatible .NET 10 Desktop Runtime x64 and can receive compatible runtime security patches independently of an application release.
+It appends short event lines to `events.log` beside the exe (64 KiB cap). Nothing is sent
+anywhere.
 
-## Language-pack boundary
+## Who owns the policy value
 
-Language packs are external UTF-8 JSON data and never loaded as executable assemblies. The loader accepts only known string keys, ignores unknown keys, rejects packs larger than 128 KiB, and falls back to embedded English after any read or parse failure. A modified pack can still mislabel a safety-sensitive command, so users should obtain official packs from the signed release checksum set and review third-party translations before use.
+The tray records whether it wrote the current value (`Owned`) and the value it replaced
+(`Original`). A watcher reacts to every change of the policy key:
 
-## Testing policy
+| Observed | Tray does |
+|---|---|
+| `EnableLUA = 0` (UAC disabled) | nothing; it never writes while UAC is off |
+| it owns the value and sees anything but `0` | stops owning it, turns its own switch off, notifies the user; never writes it back |
+| switch on, value not yet `0` | writes `0`, saves the replaced value |
+| switch on, value already `0` | adopts it, remembers no original (turning off restores the default `5`) |
+| switch off while owning | writes the saved value back, or `5` |
 
-CI and normal local validation may read UAC status but must not invoke `--enable` or `--restore`. End-to-end mutation testing is permitted only in an isolated Windows Sandbox or disposable VM with a documented baseline and recovery snapshot.
+So a later choice made by Group Policy, an administrator, or another tool always wins.
+These rules are a pure function covered by unit tests against an in-memory store.
+
+## Uninstall
+
+Uninstall, from the tray panel, runs in the elevated tray:
+
+1. if the app still owns the value, writes the saved value back;
+2. deletes the logon task;
+3. deletes `HKLM\SOFTWARE\UacMaintenanceTray`;
+4. schedules the install folder for deletion at the next restart (a running exe cannot
+   delete itself).
+
+## Manual recovery
+
+If the tray is gone and prompts are still off, from an elevated PowerShell:
+
+```powershell
+Set-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name ConsentPromptBehaviorAdmin -Type DWord -Value 5
+Unregister-ScheduledTask -TaskName 'UAC Maintenance Tray' -Confirm:$false -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath 'HKLM:\SOFTWARE\UacMaintenanceTray' -Recurse -Force -ErrorAction SilentlyContinue
+```
+
+`5` is the Windows default for administrators; an organization may use another value.
+
+## Testing
+
+Automated tests and CI never install, uninstall, or switch the policy on the host. Run
+those only in Windows Sandbox or a disposable VM.

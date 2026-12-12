@@ -1,0 +1,101 @@
+//! User-visible text. Every string comes from `locales/`, compiled into the exe so the
+//! elevated process never reads a file a standard user could change.
+use serde::Deserialize;
+
+macro_rules! strings {
+    ($($key:ident),* $(,)?) => {
+        /// All interface text for one language; a missing or extra key fails to parse.
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        pub struct Strings { $(pub $key: String),* }
+    };
+}
+
+strings!(
+    app_name,
+    status_silent,
+    status_prompt,
+    status_changed,
+    status_uac_off,
+    status_error,
+    row_silent,
+    row_autostart,
+    row_theme,
+    theme_system,
+    theme_light,
+    theme_dark,
+    row_language,
+    lang_auto,
+    lang_en,
+    lang_zh,
+    uninstall_dots,
+    uninstall,
+    uninstall_confirm,
+    quit,
+    cancel,
+    menu_open,
+    tip_silent,
+    tip_prompt,
+    tip_changed,
+    tip_uac_off,
+    notify_changed,
+    notify_removed,
+    setup_title,
+    update_title,
+    setup_item_folder,
+    setup_item_logon,
+    setup_switch,
+    setup_warning,
+    setup_install,
+    setup_update,
+    setup_waiting,
+    setup_done,
+    setup_done_button,
+    setup_declined,
+    setup_failed,
+    setup_not_admin,
+);
+
+const EN: &str = include_str!("../locales/en.toml");
+const ZH: &str = include_str!("../locales/zh-CN.toml");
+
+/// The language setting as stored: empty for automatic, else `en` or `zh-CN`.
+pub fn resolve(setting: &str, system_chinese: bool) -> &'static str {
+    match setting {
+        "en" => "en",
+        "zh-CN" => "zh-CN",
+        _ if system_chinese => "zh-CN",
+        _ => "en",
+    }
+}
+
+pub fn load(lang: &str) -> Strings {
+    toml::from_str(if lang == "zh-CN" { ZH } else { EN }).expect("locale keys match Strings")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locales_have_identical_keys() {
+        toml::from_str::<Strings>(EN).unwrap();
+        toml::from_str::<Strings>(ZH).unwrap();
+    }
+
+    #[test]
+    fn placeholders_match_across_locales() {
+        let (en, zh) = (load("en"), load("zh-CN"));
+        assert!(en.setup_failed.contains("{code}"));
+        assert!(zh.setup_failed.contains("{code}"));
+    }
+
+    #[test]
+    fn automatic_language_follows_the_system() {
+        assert_eq!(resolve("", true), "zh-CN");
+        assert_eq!(resolve("", false), "en");
+        assert_eq!(resolve("en", true), "en");
+        assert_eq!(resolve("zh-CN", false), "zh-CN");
+        assert_eq!(resolve("fr", false), "en");
+    }
+}

@@ -9,13 +9,15 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  test:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-      - name: Validate public repository
+      - run: rustup update stable --no-self-update
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo build --release --locked
+      - name: Size
         shell: pwsh
-        run: ./scripts/Test-PublicRepo.ps1
+        run: "'{0:N0} bytes' -f (Get-Item target/release/uac-maintenance-tray.exe).Length"

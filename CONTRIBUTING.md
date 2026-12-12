@@ -2,11 +2,16 @@
 
 Contributions are welcome through focused issues and pull requests.
 
-1. Keep policy-changing behavior explicit, reversible, and fail-safe.
-2. Do not add services, autostart, telemetry, remote scripts, or silent elevation.
-3. Run `pwsh -NoProfile -File .\scripts\Test-PublicRepo.ps1` before submitting.
-4. Never exercise UAC mutation commands on CI or a contributor's normal workstation; use an isolated disposable VM.
-5. Update both READMEs and every shipped language pack when user-visible text changes.
-6. Do not commit build output, logs, diagnostics, registry exports, credentials, certificates, or release archives.
+1. Read [AGENTS.md](AGENTS.md): its safety invariants bind human contributors too. The app
+   writes only `ConsentPromptBehaviorAdmin`, elevates only through install and its logon
+   task, and lets a value written elsewhere win.
+2. Before submitting, run `cargo test --locked` and
+   `cargo clippy --all-targets --locked -- -D warnings`.
+3. Never run `--install`, `--uninstall`, or the tray's switch on CI or your everyday
+   machine. Use Windows Sandbox or a disposable VM.
+4. User-visible text lives only in `locales/en.toml` and `locales/zh-CN.toml`, with the same
+   keys. Keep it short: a label, not a sentence. Update both READMEs for the same facts.
+5. Do not commit build output, logs, registry exports, credentials, certificates, or
+   release binaries.
 
 By contributing, you agree that your contribution is licensed under the MIT License.
