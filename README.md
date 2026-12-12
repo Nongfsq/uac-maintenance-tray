@@ -17,8 +17,9 @@
 - Turns the UAC administrator consent prompt off (`ConsentPromptBehaviorAdmin = 0`) and
   keeps it off. `EnableLUA` stays on.
 - Starts with Windows, already elevated, through a scheduled task: no prompt at logon.
-- Puts a shield in the notification area. Click it for one panel: the state, two switches
-  (silent elevation, start with Windows), theme, language, uninstall.
+- Puts a shield in the notification area. Click it for one control: a shield switch that
+  is the state. Hover any control for what it means; settings (start with Windows, theme,
+  language, uninstall) are one tap away.
 - Steps aside when someone else changes the setting. If Group Policy, an administrator or
   another tool sets a different value, the tray turns its own switch off and tells you
   instead of fighting back.
@@ -36,8 +37,9 @@ telemetry, no self-update.
    (Get-FileHash .\uac-maintenance-tray.exe -Algorithm SHA256).Hash.ToLower()
    ```
 
-3. Run the exe. Setup opens; *Turn UAC prompts off* is on by default.
-4. Press **Install** and approve the one Windows prompt.
+3. Run the exe. Setup opens; the *Silent* tile (UAC prompts off) is on by default.
+4. Press the **Install** rail and approve the one Windows prompt. Setup closes itself
+   when it is done; **Esc** cancels.
 
 Setup copies the exe to `C:\Program Files\UAC Maintenance Tray\` and registers the logon
 task. The downloaded file is no longer needed. Running a newer download offers **Update**.
@@ -53,11 +55,12 @@ The exe is unsigned, so SmartScreen may warn before setup opens.
 | outline, `!` | changed elsewhere |
 | outline, slash | UAC disabled (`EnableLUA = 0`), hands off |
 
-Left-click opens the panel, right-click a short menu. **Esc** closes the panel.
+Left-click opens the panel, right-click a short menu. **Esc** goes back from settings, then
+closes the panel.
 
 ## Uninstall
 
-Open the panel, press **Uninstall…**, then **Uninstall**. The tray restores the value it
+Open the panel, then settings, press the dashed shield, then **Uninstall**. The tray restores the value it
 replaced (when it still owns it), removes the logon task and its settings, and the folder
 goes at the next restart.
 

@@ -5,13 +5,23 @@ use std::{collections::HashMap, time::Instant};
 
 pub const OPEN: f32 = 120.0;
 pub const SWITCH: f32 = 160.0;
-pub const SEGMENT: f32 = 180.0;
+pub const PAGE: f32 = 160.0;
 pub const STATUS: f32 = 140.0;
 pub const HOVER: f32 = 110.0;
 pub const HEIGHT: f32 = 140.0;
+/// The install rail's shield sliding across.
+pub const RAIL: f32 = 220.0;
+/// The rail shaking once when Windows says no.
+pub const SHAKE: f32 = 320.0;
+/// The check drawing itself into the filled shield.
+pub const CHECK: f32 = 160.0;
 /// Fade-out when the panel closes, driven by its own timer.
 pub const CLOSE_MS: f32 = 80.0;
-/// One turn of the setup spinner.
+/// Setup's fade-out after it is done.
+pub const SETUP_CLOSE_MS: f32 = 160.0;
+/// How long setup shows its filled shield before it fades.
+pub const DONE_HOLD_MS: u32 = 900;
+/// One lap of the tracing shield.
 pub const SPIN_MS: f32 = 900.0;
 
 /// cubic-bezier(.2, .8, .2, 1): fast start, calm finish.

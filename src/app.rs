@@ -1,6 +1,6 @@
 //! The elevated tray: icon, panel, menu, and the watcher that keeps the policy honest.
 use crate::{
-    anim,
+    anim, bubble,
     gfx::{Color, Gfx},
     i18n::{self, Strings},
     icon::{self, Mark},
@@ -8,7 +8,7 @@ use crate::{
     platform::*,
     policy::{self, Status, Store},
     reg, task,
-    ui::{self, Act, Panel, Theme, View},
+    ui::{self, Act, Page, Panel, Theme, View},
 };
 use std::{cell::RefCell, time::Instant};
 use windows::{
@@ -73,7 +73,10 @@ struct App {
     autostart: bool,
     theme: u8,
     lang: u8,
+    page: Page,
     confirm: bool,
+    /// The bubble on screen: which control and what it says.
+    tip: Option<(Act, String)>,
     visible: bool,
     closing: Option<Instant>,
     hidden_at: Option<Instant>,
@@ -142,7 +145,9 @@ pub fn run() -> Result<()> {
             autostart: true,
             theme,
             lang,
+            page: Page::Main,
             confirm: false,
+            tip: None,
             visible: false,
             closing: None,
             hidden_at: None,
@@ -242,10 +247,10 @@ impl App {
 
     fn tip(&self) -> &str {
         match self.status {
-            Status::Silent => &self.s.tip_silent,
-            Status::Prompting => &self.s.tip_prompt,
-            Status::ChangedElsewhere => &self.s.tip_changed,
-            Status::UacOff => &self.s.tip_uac_off,
+            Status::Silent => &self.s.status_silent,
+            Status::Prompting => &self.s.status_prompt,
+            Status::ChangedElsewhere => &self.s.status_changed,
+            Status::UacOff => &self.s.status_uac_off,
         }
     }
 
@@ -322,10 +327,10 @@ impl App {
             s: &self.s,
             status: self.status,
             error: self.error,
-            silent: self.status == Status::Silent,
             autostart: self.autostart,
             theme: self.theme,
             lang: self.lang,
+            page: self.page,
             confirm: self.confirm,
         }
     }
@@ -336,6 +341,7 @@ impl App {
         self.k = screen(false).scale;
         self.reload();
         self.refresh();
+        self.page = Page::Main;
         self.confirm = false;
         self.error = false;
         let reduced = reduced_motion();
@@ -377,6 +383,7 @@ impl App {
         self.visible = false;
         self.hidden_at = Some(Instant::now());
         self.confirm = false;
+        self.drop_tip();
         unsafe {
             let _ = KillTimer(Some(self.hwnd), TIMER_FRAME);
         }
@@ -446,16 +453,17 @@ impl App {
                 s: &self.s,
                 status: self.status,
                 error: self.error,
-                silent: self.status == Status::Silent,
                 autostart: self.autostart,
                 theme: self.theme,
                 lang: self.lang,
+                page: self.page,
                 confirm: self.confirm,
             };
             panel.draw(&mut g, &mut self.view, &self.th);
             g.end();
         }
         self.gfx = Some(g);
+        self.update_tip();
         unsafe {
             let _ = ValidateRect(Some(self.hwnd), None);
         }
@@ -472,8 +480,36 @@ impl App {
         }
     }
 
+    /// Shows the bubble of the control under the pointer or with focus, once it changes.
+    fn update_tip(&mut self) {
+        let want = self.view.tip().map(|(tip, anchor)| (tip.clone(), anchor));
+        let key = want.as_ref().map(|(tip, _)| (self.view.hover.or(self.view.focus).unwrap_or(Act::Info(0)), tip.body.clone()));
+        if key == self.tip {
+            return;
+        }
+        self.tip = key;
+        match want {
+            Some((tip, anchor)) => bubble::show(self.hwnd, anchor, self.k, &tip, self.dark()),
+            None => bubble::hide(),
+        }
+    }
+
+    fn drop_tip(&mut self) {
+        self.tip = None;
+        bubble::hide();
+    }
+
+    fn go(&mut self, page: Page) {
+        self.page = page;
+        self.confirm = false;
+        self.view.page_changed();
+        self.drop_tip();
+    }
+
     fn act(&mut self, act: Act) {
         match act {
+            Act::Settings => self.go(Page::Settings),
+            Act::Back => self.go(Page::Main),
             Act::Silent => {
                 let on = self.status != Status::Silent;
                 self.error = policy::set_silent(&mut policy::Registry, on).is_err();
@@ -588,6 +624,9 @@ impl App {
                     if self.confirm {
                         self.confirm = false;
                         self.frame();
+                    } else if self.page == Page::Settings {
+                        self.go(Page::Main);
+                        self.frame();
                     } else {
                         self.hide();
                     }
@@ -623,7 +662,7 @@ impl App {
         unsafe {
             let _ = GetCursorPos(&mut pt);
         }
-        let (w, h) = ((ui::MENU_W * k).round() as i32, ((3.0 * ui::MENU_ITEM + 12.0) * k).round() as i32);
+        let (w, h) = ((ui::MENU_W * k).round() as i32, (ui::menu_height() * k).round() as i32);
         let x = (pt.x - w).clamp(scr.work.left, (scr.work.right - w).max(scr.work.left));
         let y = (pt.y - h).clamp(scr.work.top, (scr.work.bottom - h).max(scr.work.top));
         self.k = k;
@@ -681,7 +720,7 @@ impl App {
             WM_ERASEBKGND => return Some(LRESULT(1)),
             WM_MOUSEMOVE | WM_LBUTTONUP => {
                 let y = ((lp.0 >> 16) as i16) as f32 / self.k;
-                let item = (((y - 6.0) / ui::MENU_ITEM).floor().max(0.0) as usize).min(2);
+                let item = (((y - ui::MENU_PAD) / ui::MENU_ITEM).floor().max(0.0) as usize).min(2);
                 if msg == WM_LBUTTONUP {
                     self.run_menu(item);
                 } else if item != self.menu_sel {

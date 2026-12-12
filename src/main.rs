@@ -2,7 +2,9 @@
 
 mod anim;
 mod app;
+mod bubble;
 mod gfx;
+mod glyph;
 mod i18n;
 mod icon;
 mod install;

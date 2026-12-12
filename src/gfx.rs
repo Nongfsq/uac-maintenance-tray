@@ -52,6 +52,7 @@ pub struct Gfx {
     family: HSTRING,
     params: Option<IDWriteRenderingParams>,
     round: ID2D1StrokeStyle,
+    dashed: ID2D1StrokeStyle,
     rt: Option<ID2D1RenderTarget>,
     brush: Option<ID2D1SolidColorBrush>,
     size: (u32, u32),
@@ -93,6 +94,18 @@ impl Gfx {
                 },
                 None,
             )?;
+            // The dashed shield of the uninstall glyph: 2.6 on, 2.4 off at a 1.75 stroke.
+            let dashed = d2d.CreateStrokeStyle(
+                &D2D1_STROKE_STYLE_PROPERTIES {
+                    startCap: D2D1_CAP_STYLE_ROUND,
+                    endCap: D2D1_CAP_STYLE_ROUND,
+                    dashCap: D2D1_CAP_STYLE_ROUND,
+                    lineJoin: D2D1_LINE_JOIN_ROUND,
+                    dashStyle: D2D1_DASH_STYLE_CUSTOM,
+                    ..Default::default()
+                },
+                Some(&[2.6 / 1.75, 2.4 / 1.75]),
+            )?;
             // Symmetric anti-aliasing without grid fitting keeps stroke weights true to the design.
             let params = dw.CreateCustomRenderingParams(1.8, 0.5, 0.0, DWRITE_PIXEL_GEOMETRY_FLAT, DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC).ok();
             let family = ui_family(&dw);
@@ -102,6 +115,7 @@ impl Gfx {
                 family,
                 params,
                 round,
+                dashed,
                 rt: None,
                 brush: None,
                 size: (0, 0),
@@ -232,13 +246,6 @@ impl Gfx {
         unsafe { rt.SetTransform(&m) };
     }
 
-    /// Runs `draw` rotated by `angle` around (`cx`, `cy`).
-    pub fn rotated(&mut self, angle: f32, cx: f32, cy: f32, draw: impl FnOnce(&mut Self)) {
-        self.apply(Some((angle, cx, cy)));
-        draw(self);
-        self.apply(None);
-    }
-
     fn brush(&self, c: Color) -> Option<&ID2D1SolidColorBrush> {
         let b = self.brush.as_ref()?;
         unsafe { b.SetColor(&D2D1_COLOR_F { r: c.0, g: c.1, b: c.2, a: c.3 * self.alpha }) };
@@ -270,44 +277,38 @@ impl Gfx {
         unsafe { rt.FillEllipse(&e, b) };
     }
 
-    /// A round-capped polyline; `fill` also fills the closed shape.
-    pub fn path(&self, pts: &[(f32, f32)], fill: Option<Color>, width: f32, c: Color) {
-        let Some(rt) = &self.rt else { return };
+    fn geometry(&self, pts: &[(f32, f32)], closed: bool) -> Option<ID2D1PathGeometry> {
         if pts.len() < 2 {
-            return;
+            return None;
         }
         unsafe {
-            let Ok(geo) = self.d2d.CreatePathGeometry() else { return };
-            let Ok(sink) = geo.Open() else { return };
-            let filled = fill.is_some();
-            sink.BeginFigure(Vector2 { X: pts[0].0, Y: pts[0].1 }, if filled { D2D1_FIGURE_BEGIN_FILLED } else { D2D1_FIGURE_BEGIN_HOLLOW });
+            let geo = self.d2d.CreatePathGeometry().ok()?;
+            let sink = geo.Open().ok()?;
+            sink.BeginFigure(Vector2 { X: pts[0].0, Y: pts[0].1 }, if closed { D2D1_FIGURE_BEGIN_FILLED } else { D2D1_FIGURE_BEGIN_HOLLOW });
             for p in &pts[1..] {
                 sink.AddLine(Vector2 { X: p.0, Y: p.1 });
             }
-            sink.EndFigure(if filled { D2D1_FIGURE_END_CLOSED } else { D2D1_FIGURE_END_OPEN });
-            let _ = sink.Close();
-            if let Some(f) = fill
-                && let Some(b) = self.brush(f)
-            {
-                rt.FillGeometry(&geo, b, None);
-            }
-            if let Some(b) = self.brush(c) {
-                rt.DrawGeometry(&geo, b, width, &self.round);
-            }
+            sink.EndFigure(if closed { D2D1_FIGURE_END_CLOSED } else { D2D1_FIGURE_END_OPEN });
+            sink.Close().ok()?;
+            Some(geo)
         }
     }
 
-    /// A 3/4 ring for the spinner, starting at the top.
-    pub fn arc(&self, cx: f32, cy: f32, r: f32, width: f32, c: Color) {
-        let pts: Vec<(f32, f32)> = (0..=27)
-            .map(|i| {
-                let a = -std::f32::consts::FRAC_PI_2 + i as f32 / 36.0 * std::f32::consts::TAU;
-                (cx + r * a.cos(), cy + r * a.sin())
-            })
-            .collect();
-        self.path(&pts, None, width, c);
+    /// A round-capped polyline.
+    pub fn stroke(&self, pts: &[(f32, f32)], width: f32, c: Color, dashed: bool) {
+        let (Some(rt), Some(geo)) = (&self.rt, self.geometry(pts, false)) else { return };
+        if let Some(b) = self.brush(c) {
+            unsafe { rt.DrawGeometry(&geo, b, width, if dashed { &self.dashed } else { &self.round }) };
+        }
     }
 
+    /// Fills a closed polygon.
+    pub fn fill_poly(&self, pts: &[(f32, f32)], c: Color) {
+        let (Some(rt), Some(geo)) = (&self.rt, self.geometry(pts, true)) else { return };
+        if let Some(b) = self.brush(c) {
+            unsafe { rt.FillGeometry(&geo, b, None) };
+        }
+    }
     /// Single-line text formats, by size and weight: vertically centred, ellipsis on overflow.
     fn format(&mut self, size: f32, bold: bool) -> Option<IDWriteTextFormat> {
         let key = ((size * 4.0) as u32, bold);
@@ -345,8 +346,8 @@ impl Gfx {
         unsafe { self.dw.CreateTextLayout(&wide, &f, w.max(0.0), h.max(0.0)).ok() }
     }
 
-    pub fn measure(&mut self, s: &str, size: f32) -> f32 {
-        let Some(layout) = self.layout(s, size, 100_000.0, 100.0, false) else { return 0.0 };
+    pub fn measure(&mut self, s: &str, size: f32, bold: bool) -> f32 {
+        let Some(layout) = self.layout(s, size, 100_000.0, 100.0, bold) else { return 0.0 };
         let mut m = DWRITE_TEXT_METRICS::default();
         unsafe {
             let _ = layout.GetMetrics(&mut m);
@@ -357,16 +358,17 @@ impl Gfx {
     /// One line in a box, centred vertically, with an ellipsis when it does not fit.
     #[expect(clippy::too_many_arguments, reason = "a drawing call takes its box, style and colour; bundling them only moves the list to every call site")]
     pub fn text(&mut self, s: &str, x: f32, y: f32, w: f32, h: f32, size: f32, c: Color, align: Align) {
-        self.draw_text(s, (x, y, w, h), size, c, align, false);
+        self.label(s, (x, y, w, h), size, c, align, false);
     }
 
     /// Like `text`, semibold and left-aligned.
     #[expect(clippy::too_many_arguments, reason = "a drawing call takes its box, style and colour; bundling them only moves the list to every call site")]
     pub fn title(&mut self, s: &str, x: f32, y: f32, w: f32, h: f32, size: f32, c: Color) {
-        self.draw_text(s, (x, y, w, h), size, c, Align::Left, true);
+        self.label(s, (x, y, w, h), size, c, Align::Left, true);
     }
 
-    fn draw_text(&mut self, s: &str, (x, y, w, h): (f32, f32, f32, f32), size: f32, c: Color, align: Align, bold: bool) {
+    /// One line in a box, any weight and alignment.
+    pub fn label(&mut self, s: &str, (x, y, w, h): (f32, f32, f32, f32), size: f32, c: Color, align: Align, bold: bool) {
         if w <= 0.0 || s.is_empty() {
             return;
         }
